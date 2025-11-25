@@ -12,9 +12,8 @@ export default function GameTheoryPage() {
 
       <h1 style={{ fontSize: 28, margin: '8px 0' }}>Oyun Teorisi ile Çalışma</h1>
       <p className="muted" style={{ fontSize: 16, lineHeight: 1.6 }}>
-        Bu modülde, aktörlerin stratejik etkileşimlerini “klasik ve teknolojik” bir düzenek içinde, 
-        Ekonomi – Enerji – İklim-Sağlık – Jeopolitik – Tedarik zinciri – Toplumsal – Siyasal – Dijital kriz paketleri üzerinden
-        etkileşimli olarak inceleyebilirsin.
+        Bu modülde, aktörlerin stratejik etkileşimlerini “klasik + teknolojik” bir stüdyo ile; kendi verini (CSV/JSON) içe aktararak,
+        Ekonomi – Enerji – İklim-Sağlık – Jeopolitik – Tedarik zinciri – Toplumsal – Siyasal – Dijital kriz paketleri üzerinden simüle edebilirsin.
       </p>
 
       <div className="section">

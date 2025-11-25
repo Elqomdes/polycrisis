@@ -103,6 +103,8 @@ export function SimulationStudio() {
   const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set());
   const [focusedCountry, setFocusedCountry] = useState<string | null>('TR');
   const [totalSteps, setTotalSteps] = useState<number>(120);
+  const [baselineSeriesByCountry, setBaselineSeriesByCountry] = useState<Map<string, number[]>>(new Map());
+  const [baselineTotalSteps, setBaselineTotalSteps] = useState<number | null>(null);
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [tickMs, setTickMs] = useState<number>(300);
@@ -187,6 +189,13 @@ export function SimulationStudio() {
       const prev = accum.get(code) ?? 0;
       accum.set(code, prev + v);
     };
+    // Baseline: start with user-provided per-country time series if available
+    if (baselineSeriesByCountry.size > 0) {
+      for (const [code, series] of baselineSeriesByCountry) {
+        const v = series?.[t] ?? 0;
+        if (Number.isFinite(v)) addValue(code, v);
+      }
+    }
     for (const s of shocks) {
       if (t < s.startStep) continue;
       const dt = t - s.startStep;
@@ -208,11 +217,15 @@ export function SimulationStudio() {
       accum.set(code, Math.min(valueCeiling, Math.max(0, mixed)));
     }
     return accum;
-  }, [shocks, selectedCountries, valueCeiling]);
+  }, [shocks, selectedCountries, valueCeiling, baselineSeriesByCountry]);
 
   const seriesByCountry = useMemo(() => {
     const map = new Map<string, number[]>();
     const codesSet = new Set<string>();
+    // include baseline countries
+    for (const code of baselineSeriesByCountry.keys()) {
+      codesSet.add(code);
+    }
     for (const s of shocks) {
       if (s.target === 'global') {
         for (const c of allCountryCodes) codesSet.add(c);
@@ -234,7 +247,7 @@ export function SimulationStudio() {
       }
     }
     return map;
-  }, [applyShocksForStep, totalSteps, selectedCountries, focusedCountry, shocks]);
+  }, [applyShocksForStep, totalSteps, selectedCountries, focusedCountry, shocks, baselineSeriesByCountry]);
 
   const dataForMap: CountryValue[] = useMemo(() => {
     const stepValues = applyShocksForStep(currentStep);
@@ -322,6 +335,126 @@ export function SimulationStudio() {
   const [importTextOpen, setImportTextOpen] = useState(false);
   const [importText, setImportText] = useState('');
 
+  // --- User Data Import (Baseline) ---
+  const parseBaselineJSON = useCallback((text: string) => {
+    const parsed = JSON.parse(text) as { totalSteps: number; series: Record<string, number[]> };
+    if (!parsed || typeof parsed.totalSteps !== 'number' || typeof parsed.series !== 'object') {
+      throw new Error('Geçersiz JSON formatı');
+    }
+    const steps = Math.max(1, Math.round(parsed.totalSteps));
+    const seriesMap = new Map<string, number[]>();
+    for (const [k, arr] of Object.entries(parsed.series)) {
+      if (!Array.isArray(arr)) continue;
+      const code = String(k).toUpperCase();
+      seriesMap.set(code, arr.slice(0, steps).map((v) => (Number.isFinite(v as any) ? Number(v) : 0)));
+    }
+    return { steps, seriesMap };
+  }, []);
+
+  const parseBaselineCSV = useCallback((text: string) => {
+    // CSV format: countryCode,t0,t1,t2,...
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) throw new Error('CSV boş');
+    let steps = 0;
+    const seriesMap = new Map<string, number[]>();
+    for (const line of lines) {
+      const cols = line.split(',').map((c) => c.trim());
+      if (cols.length < 2) continue;
+      const code = cols[0]?.toUpperCase();
+      if (!code || code.length !== 2) continue;
+      const nums = cols.slice(1).map((x) => Number(x));
+      steps = Math.max(steps, nums.length);
+      seriesMap.set(code, nums.map((v) => (Number.isFinite(v) ? v : 0)));
+    }
+    if (steps === 0 || seriesMap.size === 0) throw new Error('Geçersiz CSV');
+    return { steps, seriesMap };
+  }, []);
+
+  const importBaselineFromFile = useCallback(async (file: File) => {
+    const text = await file.text();
+    try {
+      let parsed;
+      if (file.name.toLowerCase().endsWith('.json')) {
+        parsed = parseBaselineJSON(text);
+      } else if (file.name.toLowerCase().endsWith('.csv')) {
+        parsed = parseBaselineCSV(text);
+      } else {
+        throw new Error('Sadece .json veya .csv desteklenir');
+      }
+      setBaselineSeriesByCountry(parsed.seriesMap);
+      setBaselineTotalSteps(parsed.steps);
+      setTotalSteps(parsed.steps);
+      setCurrentStep(0);
+      alert('Veri başarıyla içe aktarıldı.');
+    } catch (e: any) {
+      alert(`Veri içe aktarma hatası: ${e?.message || e}`);
+    }
+  }, [parseBaselineCSV, parseBaselineJSON]);
+
+  const clearBaseline = useCallback(() => {
+    setBaselineSeriesByCountry(new Map());
+    setBaselineTotalSteps(null);
+  }, []);
+
+  const exportBaselineJSON = useCallback(() => {
+    if (baselineSeriesByCountry.size === 0) {
+      alert('Dışa aktarılacak veri yok.');
+      return;
+    }
+    const obj: any = { totalSteps: baselineTotalSteps ?? totalSteps, series: {} as Record<string, number[]> };
+    for (const [code, arr] of baselineSeriesByCountry) obj.series[code] = arr;
+    const json = JSON.stringify(obj, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `baseline_${Date.now()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, [baselineSeriesByCountry, baselineTotalSteps, totalSteps]);
+
+  const downloadBaselineTemplateJSON = useCallback(() => {
+    const tmpl = {
+      totalSteps: 120,
+      series: {
+        TR: Array.from({ length: 120 }, (_, i) => (i % 12 === 0 ? 5 : 2)),
+        DE: Array.from({ length: 120 }, () => 1),
+        FR: Array.from({ length: 120 }, () => 1.5),
+      },
+    };
+    const json = JSON.stringify(tmpl, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'baseline_template.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const downloadBaselineTemplateCSV = useCallback(() => {
+    const rows: string[] = [];
+    const steps = 12;
+    const fmt = (arr: number[]) => arr.map((n) => String(n)).join(',');
+    rows.push(`TR,${fmt(Array.from({ length: steps }, (_, i) => (i % 3 === 0 ? 5 : 2)))}`);
+    rows.push(`DE,${fmt(Array.from({ length: steps }, () => 1))}`);
+    rows.push(`FR,${fmt(Array.from({ length: steps }, () => 1.5))}`);
+    const csv = rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'baseline_template.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, []);
+
   return (
     <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 12 }}>
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, flexWrap: 'wrap' }} role="toolbar" aria-label="Zaman ve ayarlar">
@@ -404,6 +537,56 @@ export function SimulationStudio() {
           <button className="btn secondary" onClick={() => setActiveCategoryFilter('all')}>Tüm Şokları Göster</button>
           <div className="muted" style={{ fontSize: 12 }}>
             Filtre, aşağıdaki şok listesi için geçerlidir.
+          </div>
+        </div>
+      </div>
+
+      <div className="card" style={{ display: 'grid', gap: 12, padding: 12 }}>
+        <div style={{ fontWeight: 700, marginBottom: 2 }}>Veri ve Senaryo</div>
+        <div style={{ display: 'grid', gap: 12, gridTemplateColumns: '1fr 1fr' }}>
+          <div>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>Kendi Verini İçe Aktar (CSV/JSON)</div>
+            <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
+              Format: JSON {"{ totalSteps, series: { \"TR\": [..], ... } }"} veya CSV {"countryCode,t0,t1,..."}.
+            </div>
+            <input
+              type="file"
+              accept=".json,.csv"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importBaselineFromFile(f);
+                e.currentTarget.value = '';
+              }}
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+              <button className="btn secondary" onClick={downloadBaselineTemplateJSON}>Örnek JSON</button>
+              <button className="btn secondary" onClick={downloadBaselineTemplateCSV}>Örnek CSV</button>
+              <button className="btn secondary" onClick={exportBaselineJSON} disabled={baselineSeriesByCountry.size === 0}>Veriyi Dışa Aktar</button>
+              <button className="btn secondary" onClick={clearBaseline} disabled={baselineSeriesByCountry.size === 0}>Temizle</button>
+            </div>
+            {baselineSeriesByCountry.size > 0 ? (
+              <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
+                Yüklü veri: <strong>{baselineSeriesByCountry.size}</strong> ülke, <strong>{baselineTotalSteps ?? totalSteps}</strong> adım
+              </div>
+            ) : null}
+          </div>
+          <div>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>Senaryoyu Dosyadan İçe Aktar (JSON)</div>
+            <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
+              Senaryo şeması: {"{ shocks: Shock[], totalSteps: number }"}.
+            </div>
+            <input
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  const text = await f.text();
+                  importScenarioFromText(text);
+                }
+                e.currentTarget.value = '';
+              }}
+            />
           </div>
         </div>
       </div>
