@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Basic reset and typography */
+* {
+  box-sizing: border-box;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
+  color: #0b1021;
+  background: #f7f8fb;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Simple utility classes */
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+.muted {
+  color: #5b6476;
+}
+.card {
+  border: 1px solid #e6e8ef;
+  border-radius: 12px;
+  background: #fff;
+  padding: 16px;
+  transition: box-shadow .2s ease, transform .1s ease;
+}
+.card:hover {
+  box-shadow: 0 6px 28px rgba(16,24,40,.08);
+  transform: translateY(-1px);
+}
+.btn {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  border: 1px solid #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+.btn.secondary {
+  background: #fff;
+  color: #1d4ed8;
+}
+.section {
+  margin: 24px 0;
+}
+
+

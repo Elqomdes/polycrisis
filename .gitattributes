@@ -1,0 +1,13 @@
+# Normalize line endings for cross-platform stability
+* text=auto
+
+# Treat common source files as text explicitly
+*.ts text
+*.tsx text
+*.js text
+*.jsx text
+*.css text
+*.md text
+*.json text
+
+
