@@ -10,6 +10,7 @@ type ShockTargetMode = 'selected' | 'global';
 type Shock = {
   id: string;
   name: string;
+  category?: CrisisCategoryKey;
   intensity: number; // 0..100
   startStep: number;
   duration: number; // steps
@@ -23,6 +24,63 @@ type Scenario = {
   totalSteps: number;
 };
 
+type CrisisCategoryKey =
+  | 'economy'
+  | 'energy'
+  | 'climate_health'
+  | 'geopolitics'
+  | 'supply_chain'
+  | 'societal'
+  | 'political'
+  | 'digital';
+
+const CRISIS_CATEGORIES: { key: CrisisCategoryKey; label: string; colorHex: string }[] = [
+  { key: 'economy', label: 'Ekonomi', colorHex: '#0ea5e9' },
+  { key: 'energy', label: 'Enerji', colorHex: '#f59e0b' },
+  { key: 'climate_health', label: 'İklim–Sağlık', colorHex: '#10b981' },
+  { key: 'geopolitics', label: 'Jeopolitik', colorHex: '#ef4444' },
+  { key: 'supply_chain', label: 'Tedarik zinciri', colorHex: '#8b5cf6' },
+  { key: 'societal', label: 'Toplumsal', colorHex: '#22c55e' },
+  { key: 'political', label: 'Siyasal', colorHex: '#3b82f6' },
+  { key: 'digital', label: 'Dijital', colorHex: '#14b8a6' },
+];
+
+type ShockTemplate = Omit<Shock, 'id' | 'startStep'>;
+
+const CATEGORY_PRESETS: Record<CrisisCategoryKey, ShockTemplate[]> = {
+  economy: [
+    { name: 'Enflasyonist Baskı', category: 'economy', intensity: 55, duration: 48, decay: 0.06, target: 'global', colorHex: '#0ea5e9' },
+    { name: 'Reel Sıkılaşma', category: 'economy', intensity: 35, duration: 30, decay: 0.12, target: 'global', colorHex: '#0284c7' },
+  ],
+  energy: [
+    { name: 'Enerji Şoku', category: 'energy', intensity: 65, duration: 36, decay: 0.08, target: 'global', colorHex: '#f59e0b' },
+    { name: 'Gaz Arz Azalışı', category: 'energy', intensity: 50, duration: 24, decay: 0.10, target: 'selected', colorHex: '#d97706' },
+  ],
+  climate_health: [
+    { name: 'Kuraklık', category: 'climate_health', intensity: 40, duration: 60, decay: 0.05, target: 'selected', colorHex: '#10b981' },
+    { name: 'Salgın Dalgası', category: 'climate_health', intensity: 45, duration: 20, decay: 0.18, target: 'global', colorHex: '#059669' },
+  ],
+  geopolitics: [
+    { name: 'Güvenlik Gerginliği', category: 'geopolitics', intensity: 70, duration: 18, decay: 0.16, target: 'selected', colorHex: '#ef4444' },
+    { name: 'Yaptırım Turbülansı', category: 'geopolitics', intensity: 50, duration: 26, decay: 0.12, target: 'selected', colorHex: '#dc2626' },
+  ],
+  supply_chain: [
+    { name: 'Tedarik Aksamaları', category: 'supply_chain', intensity: 50, duration: 28, decay: 0.10, target: 'global', colorHex: '#8b5cf6' },
+    { name: 'Lojistik Sıkışma', category: 'supply_chain', intensity: 35, duration: 22, decay: 0.14, target: 'selected', colorHex: '#7c3aed' },
+  ],
+  societal: [
+    { name: 'Toplumsal Gerilim', category: 'societal', intensity: 40, duration: 24, decay: 0.14, target: 'selected', colorHex: '#22c55e' },
+    { name: 'Göç Dalgası', category: 'societal', intensity: 45, duration: 24, decay: 0.12, target: 'selected', colorHex: '#16a34a' },
+  ],
+  political: [
+    { name: 'Seçim Belirsizliği', category: 'political', intensity: 35, duration: 18, decay: 0.16, target: 'global', colorHex: '#3b82f6' },
+    { name: 'Yönetim Krizi', category: 'political', intensity: 55, duration: 16, decay: 0.20, target: 'selected', colorHex: '#2563eb' },
+  ],
+  digital: [
+    { name: 'Siber Saldırı', category: 'digital', intensity: 60, duration: 8, decay: 0.30, target: 'selected', colorHex: '#14b8a6' },
+    { name: 'Dijital Altyapı Kesintisi', category: 'digital', intensity: 45, duration: 14, decay: 0.20, target: 'global', colorHex: '#0d9488' },
+  ],
+};
 function randomId(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -32,10 +90,10 @@ function clamp01(x: number) {
 }
 
 const PRESET_SHOCKS: Omit<Shock, 'id' | 'startStep'>[] = [
-  { name: 'Enerji Şoku', intensity: 65, duration: 36, decay: 0.08, target: 'global', colorHex: '#f59e0b' },
-  { name: 'Göç Dalgası', intensity: 45, duration: 24, decay: 0.12, target: 'selected', colorHex: '#10b981' },
-  { name: 'Enflasyonist Baskı', intensity: 55, duration: 48, decay: 0.05, target: 'global', colorHex: '#3b82f6' },
-  { name: 'Güvenlik Gerginliği', intensity: 70, duration: 18, decay: 0.16, target: 'selected', colorHex: '#ef4444' },
+  { name: 'Enerji Şoku', category: 'energy', intensity: 65, duration: 36, decay: 0.08, target: 'global', colorHex: '#f59e0b' },
+  { name: 'Göç Dalgası', category: 'societal', intensity: 45, duration: 24, decay: 0.12, target: 'selected', colorHex: '#10b981' },
+  { name: 'Enflasyonist Baskı', category: 'economy', intensity: 55, duration: 48, decay: 0.05, target: 'global', colorHex: '#3b82f6' },
+  { name: 'Güvenlik Gerginliği', category: 'geopolitics', intensity: 70, duration: 18, decay: 0.16, target: 'selected', colorHex: '#ef4444' },
 ];
 
 const allCountryCodes: string[] = Object.keys(countries.getAlpha2Codes?.() ?? {}).map((c) => c.toUpperCase());
@@ -49,6 +107,7 @@ export function SimulationStudio() {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [tickMs, setTickMs] = useState<number>(300);
   const [valueCeiling, setValueCeiling] = useState<number>(100);
+  const [activeCategoryFilter, setActiveCategoryFilter] = useState<CrisisCategoryKey | 'all'>('all');
 
   const timerRef = useRef<number | null>(null);
 
@@ -208,6 +267,12 @@ export function SimulationStudio() {
     addShock(tmpl, currentStep);
   }, [currentStep, addShock]);
 
+  const addCategoryBundle = useCallback((key: CrisisCategoryKey) => {
+    const bundle = CATEGORY_PRESETS[key];
+    if (!bundle?.length) return;
+    bundle.forEach((tmpl, i) => addShock(tmpl, currentStep + i));
+  }, [currentStep, addShock]);
+
   const exportScenario = useCallback(async () => {
     const scenario: Scenario = { shocks, totalSteps };
     const json = JSON.stringify(scenario, null, 2);
@@ -239,6 +304,7 @@ export function SimulationStudio() {
           ...s,
           id: s.id || randomId('shock'),
           name: s.name || 'Şok',
+          category: (s as any).category,
           intensity: Math.max(0, Math.min(100, s.intensity)),
           duration: Math.max(1, Math.min(360, Math.round(s.duration))),
           decay: Math.min(1, Math.max(0.01, s.decay)),
@@ -258,7 +324,7 @@ export function SimulationStudio() {
 
   return (
     <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 12 }}>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, flexWrap: 'wrap' }}>
+      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, flexWrap: 'wrap' }} role="toolbar" aria-label="Zaman ve ayarlar">
         <button className="btn" onClick={toggleRunning} aria-pressed={isRunning}>
           {isRunning ? 'Duraklat' : 'Oynat'}
         </button>
@@ -307,6 +373,41 @@ export function SimulationStudio() {
         </div>
       </div>
 
+      <div className="card" style={{ display: 'grid', gap: 12, padding: 12 }}>
+        <div style={{ fontWeight: 700, marginBottom: 2 }}>Kriz Kategorileri</div>
+        <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
+          Ekonomi – Enerji – İklim–Sağlık – Jeopolitik – Tedarik zinciri – Toplumsal – Siyasal – Dijital krizlerine göre paket şoklar ekleyin.
+        </div>
+        <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
+          {CRISIS_CATEGORIES.map((c) => (
+            <div key={c.key} className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, borderLeft: `4px solid ${c.colorHex}` }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 9999, background: c.colorHex, display: 'inline-block' }} />
+                <strong>{c.label}</strong>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button className="btn secondary" onClick={() => addCategoryBundle(c.key)}>Paketi Ekle</button>
+                <label className="muted" htmlFor={`filter-${c.key}`} style={{ fontSize: 12 }}>Filtre</label>
+                <input
+                  id={`filter-${c.key}`}
+                  type="radio"
+                  name="category-filter"
+                  checked={activeCategoryFilter === c.key}
+                  onChange={() => setActiveCategoryFilter(c.key)}
+                  aria-label={`${c.label} filtresi`}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
+          <button className="btn secondary" onClick={() => setActiveCategoryFilter('all')}>Tüm Şokları Göster</button>
+          <div className="muted" style={{ fontSize: 12 }}>
+            Filtre, aşağıdaki şok listesi için geçerlidir.
+          </div>
+        </div>
+      </div>
+
       {importTextOpen ? (
         <div className="card" style={{ display: 'grid', gap: 8, padding: 12 }}>
           <div className="muted">Senaryo JSON yapıştırın ve uygula’ya tıklayın.</div>
@@ -352,12 +453,15 @@ export function SimulationStudio() {
               <div className="muted">Eklenmiş şok yok. Soldaki ön ayarlardan birini ekleyin.</div>
             ) : (
               <div style={{ display: 'grid', gap: 8 }}>
-                {shocks.map((s) => (
+                {shocks
+                  .filter((s) => activeCategoryFilter === 'all' ? true : s.category === activeCategoryFilter)
+                  .map((s) => (
                   <div key={s.id} className="card" style={{ padding: 10, borderLeft: `4px solid ${s.colorHex}` }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                       <div>
                         <div style={{ fontWeight: 600 }}>{s.name}</div>
                         <div className="muted" style={{ fontSize: 12 }}>
+                          {(s.category ? `${(CRISIS_CATEGORIES.find((c) => c.key === s.category)?.label ?? 'Kategori')} • ` : '')}
                           {s.target === 'global' ? 'Küresel' : 'Seçili Ülkeler'} • t0={s.startStep} • süre={s.duration} • şiddet={s.intensity}
                         </div>
                       </div>
