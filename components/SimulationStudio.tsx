@@ -457,7 +457,7 @@ export function SimulationStudio() {
 
   return (
     <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 12 }}>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, flexWrap: 'wrap' }} role="toolbar" aria-label="Zaman ve ayarlar">
+      <div id="zaman-ve-ayarlar" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, flexWrap: 'wrap' }} role="toolbar" aria-label="Zaman ve ayarlar">
         <button className="btn" onClick={toggleRunning} aria-pressed={isRunning}>
           {isRunning ? 'Duraklat' : 'Oynat'}
         </button>
@@ -506,7 +506,7 @@ export function SimulationStudio() {
         </div>
       </div>
 
-      <div className="card" style={{ display: 'grid', gap: 12, padding: 12 }}>
+      <div id="kriz-kategorileri" className="card" style={{ display: 'grid', gap: 12, padding: 12 }}>
         <div style={{ fontWeight: 700, marginBottom: 2 }}>Kriz Kategorileri</div>
         <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
           Ekonomi – Enerji – İklim–Sağlık – Jeopolitik – Tedarik zinciri – Toplumsal – Siyasal – Dijital krizlerine göre paket şoklar ekleyin.
@@ -541,7 +541,7 @@ export function SimulationStudio() {
         </div>
       </div>
 
-      <div className="card" style={{ display: 'grid', gap: 12, padding: 12 }}>
+      <div id="veri-senaryo" className="card" style={{ display: 'grid', gap: 12, padding: 12 }}>
         <div style={{ fontWeight: 700, marginBottom: 2 }}>Veri ve Senaryo</div>
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: '1fr 1fr' }}>
           <div>
@@ -592,7 +592,7 @@ export function SimulationStudio() {
       </div>
 
       {importTextOpen ? (
-        <div className="card" style={{ display: 'grid', gap: 8, padding: 12 }}>
+        <div id="senaryo-ice-aktar" className="card" style={{ display: 'grid', gap: 8, padding: 12 }}>
           <div className="muted">Senaryo JSON yapıştırın ve uygula’ya tıklayın.</div>
           <textarea
             value={importText}
@@ -608,7 +608,7 @@ export function SimulationStudio() {
         </div>
       ) : null}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr 360px', gap: 12 }}>
+      <div id="harita-ve-inceleme" style={{ display: 'grid', gridTemplateColumns: '320px 1fr 360px', gap: 12 }}>
         <div className="card" style={{ padding: 12, display: 'grid', gap: 12 }}>
           <div>
             <div style={{ fontWeight: 700, marginBottom: 8 }}>Senaryo Ön Ayarları</div>
@@ -732,7 +732,7 @@ export function SimulationStudio() {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 12 }}>
+      <div id="zaman-cizgisi" className="card" style={{ padding: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 12 }}>
           <input
             type="range"
