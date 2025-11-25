@@ -1,4 +1,4 @@
-\"use client\";
+"use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -18,9 +18,9 @@ export function Navbar() {
 
   return (
     <header style={{ background: '#ffffff', borderBottom: '1px solid #e6e8ef' }}>
-      <nav className=\"container\" aria-label=\"Primary\">
+      <nav className="container" aria-label="Primary">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <Link href=\"/\" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <span style={{ width: 10, height: 10, borderRadius: 9999, background: '#1d4ed8', display: 'inline-block' }} />
             <strong>Polikriz</strong>
           </Link>

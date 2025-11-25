@@ -1,4 +1,4 @@
-\"use client\";
+"use client";
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
@@ -7,15 +7,12 @@ import type { GeometryCollection } from 'topojson-specification';
 import type { FeatureCollection, Geometry } from 'geojson';
 // Import world topojson locally (bundled, no runtime network calls)
 // world-atlas provides a compact world TopoJSON with country polygons
-// @ts-expect-error: JSON import from node module is allowed by Next.js config
-import world110m from 'world-atlas/world/110m.json';
+import world110m from 'world-atlas/countries-110m.json';
 import { scaleLinear } from 'd3-scale';
 import { interpolateYlGnBu } from 'd3-scale-chromatic';
 import countries from 'i18n-iso-countries';
 // Localize country names; fall back to EN if TR not available
-// @ts-expect-error: json locale import
 import trLocale from 'i18n-iso-countries/langs/tr.json';
-// @ts-expect-error: json locale import
 import enLocale from 'i18n-iso-countries/langs/en.json';
 
 countries.registerLocale(trLocale);
@@ -164,8 +161,8 @@ export function WorldChoroplethMap({
   }, [domainMin, domainMax]);
 
   return (
-    <div ref={containerRef} className=\"w-full\">
-      <div className=\"relative w-full aspect-[16/9]\">
+    <div ref={containerRef} className="w-full">
+      <div className="relative w-full aspect-[16/9]">
         <ComposableMap
           projectionConfig={{ scale: 147 }}
           style={{ width: '100%', height: '100%' }}
@@ -205,29 +202,29 @@ export function WorldChoroplethMap({
 
         {tooltip.visible && (
           <div
-            className=\"pointer-events-none absolute z-10 rounded-md bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-black/5 max-w-xs\"
+            className="pointer-events-none absolute z-10 rounded-md bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-black/5 max-w-xs"
             style={{
               left: tooltip.x + 12,
               top: tooltip.y + 12,
             }}
-            role=\"tooltip\"
+            role="tooltip"
           >
-            <div className=\"font-semibold text-gray-900\">{tooltip.name}</div>
-            <div className=\"text-gray-600\">
+            <div className="font-semibold text-gray-900">{tooltip.name}</div>
+            <div className="text-gray-600">
               {valueFormatter(tooltip.value)}
             </div>
           </div>
         )}
       </div>
 
-      <div className=\"mt-3\">
-        <div className=\"mb-1 text-sm font-medium text-gray-700\">{legendTitle}</div>
+      <div className="mt-3">
+        <div className="mb-1 text-sm font-medium text-gray-700">{legendTitle}</div>
         <div
-          className=\"h-3 w-full rounded\"
+          className="h-3 w-full rounded"
           style={{ background: legendGradient }}
-          aria-hidden=\"true\"
+          aria-hidden="true"
         />
-        <div className=\"mt-1 flex w-full justify-between text-xs text-gray-600\">
+        <div className="mt-1 flex w-full justify-between text-xs text-gray-600">
           <span>{valueFormatter(domainMin)}</span>
           <span>{valueFormatter(domainMax)}</span>
         </div>

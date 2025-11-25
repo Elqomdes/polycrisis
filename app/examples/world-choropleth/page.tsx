@@ -1,3 +1,5 @@
+"use client";
+
 import { WorldChoroplethMap, type CountryValue } from '@/components/WorldChoroplethMap';
 
 const sampleData: CountryValue[] = [
@@ -23,18 +25,18 @@ const sampleData: CountryValue[] = [
 
 export default function WorldChoroplethExamplePage() {
   return (
-    <section className=\"container\">
+    <section className="container">
       <h1 style={{ fontSize: 28, margin: '8px 0' }}>World Choropleth Map — Örnek</h1>
-      <p className=\"muted\" style={{ fontSize: 16, lineHeight: 1.6 }}>
+      <p className="muted" style={{ fontSize: 16, lineHeight: 1.6 }}>
         Aşağıdaki harita, ülke değerlerine göre bir renk skalası uygular. Boş değerler gri gösterilir.
       </p>
 
-      <div className=\"mt-4\">
+      <div className="mt-4">
         <WorldChoroplethMap
           data={sampleData}
           minValue={0}
           maxValue={70}
-          legendTitle=\"kWh\"
+          legendTitle="kWh"
           valueFormatter={(v) => (v == null ? 'Veri yok' : `${v.toFixed(1)} kWh`)}
           onCountryClick={(code) => {
             // eslint-disable-next-line no-alert
